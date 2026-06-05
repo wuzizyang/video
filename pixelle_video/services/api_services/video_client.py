@@ -14,10 +14,12 @@ try:
     from .video_dashscope import DashscopeVideoClient
     from .video_kling import KlingVideoClient
     from .video_seedance import SeedanceVideoClient
+    from .video_agnes import AgnesVideoClient
 except ImportError:
     from video_dashscope import DashscopeVideoClient
     from video_kling import KlingVideoClient
     from video_seedance import SeedanceVideoClient
+    from video_agnes import AgnesVideoClient
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,9 @@ class VideoClient:
         ark_api_key: Optional[str] = None,
         ark_base_url: Optional[str] = None,
         ark_local_proxy: Optional[str] = None,
+        agnes_api_key: Optional[str] = None,
+        agnes_base_url: Optional[str] = None,
+        agnes_local_proxy: Optional[str] = None,
     ):
         # 万象客户端
         self.Dashscope_client = DashscopeVideoClient(
@@ -61,6 +66,13 @@ class VideoClient:
             api_key=ark_api_key or Config.ARK_API_KEY or os.getenv("ARK_API_KEY"),
             base_url=ark_base_url or Config.ARK_BASE_URL or os.getenv("ARK_BASE_URL"),
             local_proxy=ark_local_proxy,
+        )
+
+        # Agnes Video client
+        self.agnes_client = AgnesVideoClient(
+            api_key=agnes_api_key or Config.AGNES_API_KEY or os.getenv("AGNES_API_KEY"),
+            base_url=agnes_base_url or Config.AGNES_BASE_URL or os.getenv("AGNES_BASE_URL"),
+            local_proxy=agnes_local_proxy,
         )
 
     def generate_video(
@@ -172,6 +184,17 @@ class VideoClient:
                 seed,
                 watermark,
                 generate_audio,
+            )
+        elif "agnes" in model_lower:
+            return self._generate_agnes(
+                prompt,
+                image_path,
+                save_path,
+                model,
+                duration,
+                video_ratio,
+                negative_prompt,
+                seed,
             )
         elif "wan" in model_lower or "happyhorse" in model_lower:
             return self._generate_wan(
@@ -301,4 +324,28 @@ class VideoClient:
             seed=seed,
             watermark=watermark,
             generate_audio=generate_audio,
+        )
+
+    def _generate_agnes(
+        self,
+        prompt: str,
+        image_path: Optional[str],
+        save_path: str,
+        model: str,
+        duration: int = 5,
+        video_ratio: str = "16:9",
+        negative_prompt: Optional[str] = None,
+        seed: Optional[int] = None,
+    ) -> str:
+        """Generate video using Agnes Video V2.0 API."""
+        logger.info(f"VideoClient: Route to Agnes model={model}")
+        return self.agnes_client.generate_video(
+            prompt=prompt,
+            image_path=image_path,
+            save_path=save_path,
+            model=model,
+            duration=duration,
+            video_ratio=video_ratio,
+            negative_prompt=negative_prompt,
+            seed=seed,
         )

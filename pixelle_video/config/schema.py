@@ -56,6 +56,7 @@ class APIProvidersConfig(BaseModel):
     gemini: APIKeyProviderConfig = Field(default_factory=APIKeyProviderConfig)
     ark: APIKeyProviderConfig = Field(default_factory=APIKeyProviderConfig)
     kling: AccessSecretProviderConfig = Field(default_factory=AccessSecretProviderConfig)
+    agnes: APIKeyProviderConfig = Field(default_factory=APIKeyProviderConfig)
 
 
 class TTSLocalConfig(BaseModel):

@@ -59,6 +59,9 @@ class APIProviderMediaService:
             "seedance-1-0-pro",
             "seedance-1-0-lite",
         ],
+        "agnes": [
+            "agnes-video-v2",
+        ],
     }
 
     VIDEO_MODEL_CAPABILITIES: dict[tuple[str, str], dict[str, Any]] = {
@@ -371,6 +374,27 @@ class APIProviderMediaService:
             "source_urls": [],
             "contract_issues": [
                 "Exact official model ID was not found. Volcengine docs refer to doubao-seedance model IDs, so this alias must be confirmed before relying on it.",
+            ],
+        },
+        ("agnes", "agnes-video-v2"): {
+            "ability_type": "text_to_video",
+            "ability_types": ["text_to_video", "image_to_video"],
+            "adapter_ability_types": ["text_to_video", "first_frame_i2v"],
+            "input_modalities": ["text", "image"],
+            "adapter_input_modalities": ["text", "image"],
+            "duration": {"min": 4, "max": 30, "integer": True, "verified": False},
+            "resolutions": ["720P", "1080P"],
+            "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+            "fps": 30,
+            "format": "mp4",
+            "api_contract_verified": False,
+            "source_urls": [
+                "https://apihub.agnes-ai.com",
+            ],
+            "contract_issues": [
+                "Duration must be a multiple of 4 seconds (30fps, 12 frames per 4s).",
+                "API response structure may vary; adapter handles both flat and nested data patterns.",
+                "Keyframe control mode not yet exposed by the adapter.",
             ],
         },
     }
@@ -698,6 +722,9 @@ class APIProviderMediaService:
             ark_api_key=cfg["ark"].get("api_key") or None,
             ark_base_url=cfg["ark"].get("base_url") or None,
             ark_local_proxy=local_proxy if cfg["ark"].get("use_proxy") else None,
+            agnes_api_key=cfg.get("agnes", {}).get("api_key") or None,
+            agnes_base_url=cfg.get("agnes", {}).get("base_url") or None,
+            agnes_local_proxy=local_proxy if cfg.get("agnes", {}).get("use_proxy") else None,
         )
 
     def _save_dir(self, output_path: Optional[str], fallback_name: str) -> str:
@@ -752,6 +779,9 @@ class APIProviderMediaService:
 
         if provider == "seedance":
             return min(max(duration, 5), 10)
+
+        if provider == "agnes":
+            return min(max(duration, 4), 30)
 
         return max(duration, 1)
 
@@ -811,5 +841,8 @@ class APIProviderMediaService:
                     "generate_audio": params.get("generate_audio"),
                 }
             )
+        elif provider == "agnes":
+            # No provider-specific extra options beyond standard ones
+            pass
 
         return {key: value for key, value in options.items() if value is not None}
